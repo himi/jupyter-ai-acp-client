@@ -20,7 +20,9 @@ _BUNDLED_CONFIG = os.path.join(os.path.dirname(__file__), "opencode.json")
 def _has_user_config() -> bool:
     """Check if user has a global OpenCode config file."""
     config_dir = Path.home() / ".config" / "opencode"
-    return (config_dir / "opencode.json").exists() or (config_dir / "opencode.jsonc").exists()
+    return (config_dir / "opencode.json").exists() or (
+        config_dir / "opencode.jsonc"
+    ).exists()
 
 
 def _is_auth_error(error: Exception) -> bool:
@@ -53,6 +55,7 @@ def _check_opencode() -> None:
             capture_output=True,
             text=True,
             timeout=5,
+            check=False,
         )
     except subprocess.TimeoutExpired:
         raise PersonaRequirementsUnmet(
@@ -61,8 +64,7 @@ def _check_opencode() -> None:
         )
     except FileNotFoundError:
         raise PersonaRequirementsUnmet(
-            "opencode command not found."
-            " Please ensure opencode is properly installed."
+            "opencode command not found. Please ensure opencode is properly installed."
         )
 
     if result.returncode != 0:
@@ -85,11 +87,14 @@ def _check_opencode() -> None:
     version_str = version_match.group(1)
     current_version = tuple(int(x) for x in version_str.split("."))
 
-    if current_version < (1, 0, 0) or current_version[0] >= 2:
+    min_version = (1, 0, 0)
+    max_version = (3, 0, 0)
+    if current_version < min_version or current_version >= max_version:
+        remedy = "upgrade" if current_version < min_version else "downgrade"
         raise PersonaRequirementsUnmet(
             f"opencode version {version_str} is installed,"
-            " but version >=1.0.0,<2 is required."
-            " Please upgrade opencode. See https://opencode.ai for instructions."
+            " but version >=1.0.0,<3 is required."
+            f" Please {remedy} opencode. See https://opencode.ai for instructions."
         )
 
 
@@ -105,9 +110,7 @@ class OpenCodeAcpPersona(BaseAcpPersona):
     def defaults(self) -> PersonaDefaults:
         avatar_path = str(
             os.path.abspath(
-                os.path.join(
-                    os.path.dirname(__file__), "..", "static", "opencode.svg"
-                )
+                os.path.join(os.path.dirname(__file__), "..", "static", "opencode.svg")
             )
         )
 
